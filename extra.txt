@@ -1,0 +1,8 @@
+# ffmpeg and ffprobe are command-line tools for handling multimedia files.
+# ffmpeg is used for converting, streaming, and recording audio and video
+# ffprobe is used to gather information about multimedia files.
+# Both tools are part of the FFmpeg project and are widely used in audio and video processing tasks. 
+
+
+
+

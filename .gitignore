@@ -1,0 +1,75 @@
+# Byte-compiled / C extensions
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Distribution / packaging
+build/
+dist/
+wheels/
+sdist/
+*.egg-info/
+*.egg
+MANIFEST
+pip-log.txt
+pip-delete-this-directory.txt
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+__pypackages__/
+
+# Testing & coverage
+.pytest_cache/
+.tox/
+.nox/
+.hypothesis/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+
+# Type checkers & linters
+.mypy_cache/
+.dmypy.json
+.pyre/
+.pytype/
+.ruff_cache/
+
+# IDE / Editor
+.idea/
+.vscode/
+.spyderproject
+.spyproject
+.ropeproject
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Secrets & local config
+.env
+.envrc
+local_settings.py
+.streamlit/secrets.toml
+
+# Framework artifacts
+db.sqlite3
+db.sqlite3-journal
+instance/
+.scrapy
+celerybeat-schedule*
+celerybeat.pid
+
+# Jupyter / IPython
+.ipynb_checkpoints/
+profile_default/
+ipython_config.py
+
+# PyInstaller
+*.manifest
+*.spec
