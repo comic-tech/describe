@@ -1,10 +1,13 @@
 # imports
 from faster_whisper import WhisperModel
+from core import audio_processor as apc
+import logging
+
+logger = logging.getLogger("wisper.core.transcriber")
 
 class Transcriber:
     def __init__(self, model_size="small", device="cpu", compute_type="int8"):
-        print("Loading Whisper model...")
-
+        logger.info("Loading Whisper model...")
 
         self.model = WhisperModel(
             model_size,
@@ -12,39 +15,51 @@ class Transcriber:
             compute_type=compute_type
         )
 
-        print("Model loaded successfully!")
+        logger.info("Model loaded successfully: %s, %s, %s",
+                    model_size, device, compute_type)
 
 
     def transcribe(self, audio_path):
-        segments, info = self.model.transcribe(audio_path)
+        result = apc.decode_audio(audio_path)
+        if not result["success"]:
+            logger.error("Audio decoding failed: %s", result["error"])
+            return {
+                "success": False,
+                "data": None,
+                "error": result["error"]
+            }
+        
+        logger.info("Audio decoded successfully")
 
-        # store segments together with their start and end times
-        transcription_segments = []
+        try:
+            segments, info = self.model.transcribe(result["data"])
 
-        for segment in segments:
-            transcription_segments.append({
-                "start": segment.start,
-                "end": segment.end,
-                "text": segment.text.strip()
-            })
+            # store segments together with their start and end times
+            transcription_segments = []
 
-        return {
-            "language": info.language,
-            "language_probability": info.language_probability,
-            "duration": info.duration,
-            "segments": transcription_segments
-        }
+            for segment in segments:
+                transcription_segments.append({
+                    "start": segment.start,
+                    "end": segment.end,
+                    "text": segment.text.strip()
+                })
+            logger.info("Audio transcribed sucessfully")
+            return {
+                "success": True,
+                "data": {
+                    "language": info.language,
+                    "language_probability": info.language_probability,
+                    "duration": info.duration,
+                    "segments": transcription_segments
+                },
+                "error": None
+            }
+        except Exception as e:
+            logger.exception("Transcription failed")
+            return {
+                "success": False,
+                "data": None,
+                "error": str(e)
+            }
 
 
-if __name__ == "__main__":
-    transcriber = Transcriber()
-    audio_path = input("Enter audio file path: ")
-    results = transcriber.transcribe(audio_path)
-
-    print(f"\nDetected language: {results['language']}")
-    print(f"\nlanguage probability: {results['language_probability']}")
-    print(f"Duration: {results['duration']} seconds")  
-    print("\nTRANSCRIPTION:\n")
-
-    for segment in results['segments']:
-        print(f"[{segment['start']:.2f}] -> [{segment['end']:.2f}]: {segment['text']}")
