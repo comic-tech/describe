@@ -1,5 +1,5 @@
 import ctranslate2
-from logger import setup_logger
+from utils.logger import setup_logger
 import logging
 
 

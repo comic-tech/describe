@@ -39,6 +39,7 @@ local_settings.py
 #extra
 *.log
 trial.py
+extra.txt
 project.yml
 exports/*
 logs/*

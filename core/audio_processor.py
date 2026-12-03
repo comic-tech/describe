@@ -14,7 +14,7 @@ def check_file(file_path):
     return path.exists() and path.is_file()
 
 def check_format(file_path):
-    supported_formats = {".mp3", ".wav", ".m4a"}
+    supported_formats = {".mp3", ".wav", ".m4a", "mp4"}
     path = Path(file_path)
     return path.suffix.lower() in supported_formats
 
@@ -68,7 +68,8 @@ def audio_info(file_path):
         if result.returncode == 0:
             try:
                 metadata = json.loads(result.stdout)
-            except json.JSONDecodeError:
+            except json.JSONDecodeError as e:
+                logger.exception("Error parsing ffprobe output: %s",)
                 return {
                     "success": False,
                     "data": None,
@@ -83,6 +84,7 @@ def audio_info(file_path):
                     break
 
             if audio_stream is None:
+                logger.warning("FFProbe found no audio stream.")
                 return { 
                     "success": False,
                     "data": None,
@@ -112,7 +114,8 @@ def audio_info(file_path):
                 "error": result.stderr
             }
             
-    except FileNotFoundError:
+    except FileNotFoundError as e:
+        logger.exception("FFProbe not found: %s", e)
         return {
             "success": False,
             "data": None,
@@ -125,7 +128,7 @@ def validate_audio(file_path):
          return {
              "success": False,
              "data": None,
-             "error": "File not found"
+             "error": f"File not found: {file_path}"
          }
 
     if not check_format(file_path):
@@ -134,9 +137,10 @@ def validate_audio(file_path):
             "data": None,
             "error": "Unsupported audio format"
         }
+    
     return {
         "success": True,
-        "data": None,
+        "data": audio_info(file_path),
         "error": None
     }
 

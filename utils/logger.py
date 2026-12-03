@@ -1,5 +1,15 @@
 import logging
 from pathlib import Path
+import copy
+
+# remove traceback msg from terminal view
+class ConsoleHandler(logging.StreamHandler):
+    def emit(self, record):
+        record = copy.copy(record)
+        record.exc_info = None
+        record.exc_text = None
+
+        super().emit(record)
 
 def setup_logger():
     log_dir = Path(__file__).resolve().parent.parent/"logs"
@@ -23,7 +33,7 @@ def setup_logger():
     logger.addHandler(file_handler)
 
     # terminal output
-    console_handler = logging.StreamHandler()
+    console_handler = ConsoleHandler()
     console_handler.setLevel(logging.ERROR)
     console_handler.setFormatter(formatter)
 
