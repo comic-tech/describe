@@ -61,5 +61,3 @@ class Transcriber:
                 "data": None,
                 "error": str(e)
             }
-
-

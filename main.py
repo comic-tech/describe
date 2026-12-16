@@ -11,24 +11,43 @@ logger.info("wisper has started")
 
 def parse_arguments():
     parser = argparse.ArgumentParser()
-    parser.add_argument("audio_path")
-
+    parser.add_argument("audio_path",
+                        help="Path to file to be transcribed"
+                    )
+    parser.add_argument("--model",
+                        choices=["tiny", "base", "small", "medium", "large-v3"],
+                        help="Choose your transcription preferred model",
+                    )
+    parser.add_argument("--device",
+                        choices=["cpu", "cuda"],
+                        help="Choose the device you want to do the transcription task. \n'cpu' -> uses the CPU. \n'cuda' -> uses CUDA supporting GPU."
+                    )
+    parser.add_argument("--compute-type",
+                        choices=["int8", "float16", "float32"],
+                        help="choose the type of computation type for transcription."
+                    )
+    parser.add_argument("--format",
+                        choices=["txt", "srt", "vtt", "json"],
+                        help="Select output format. Text '.txt' is the default format."
+                    )
     arguments = parser.parse_args()
     return arguments
 
 
 # application entry point
-def main(audio_path):
+def main(audio_path, args):
     config = config_loader.load_config()
 
     # config file is empty
     if config is None:
         logger.error("Failed to load configuration. Exiting wisper")
-        # print("Configure config.json")
         sys.exit(1)
 
-    device=config["model"]["device"]
-    compute_type=config["model"]["compute_type"]
+    device = args.device or config["model"]["device"]
+    compute_type = args.compute_type or config["model"]["compute_type"]
+    model_size = args.model or config["model"]["size"]
+    output_format = args.format or config["output"]["format"]
+    print(output_format)
 
     # check for cuda gpu
     if device == "cuda":
@@ -48,7 +67,7 @@ def main(audio_path):
 
     try:
         transcriber_instance = transcriber.Transcriber(
-            model_size=config["model"]["size"],
+            model_size=model_size,
             device=device,
             compute_type=compute_type
         )
@@ -68,7 +87,7 @@ def main(audio_path):
 
                     try:
                         transcriber_instance = transcriber.Transcriber(
-                            model_size=config["model"]["size"],
+                            model_size=model_size,
                             device=device,
                             compute_type=compute_type
                         )
@@ -95,26 +114,7 @@ def main(audio_path):
     return results
 
 
-if __name__ == "__main__":
-    # audio_path = "Enter file path: "
-    # audio_path = "/home/user/Downloads/eagle/output.mp4"
-    # audio_path = "/home/user/Downloads/eagle/eagle.wav"
-    audio_path = "/home/user/Downloads/eagle/video.mp4"
-    # audio_path = "/home/user/Downloads/eagle/corrupt.mp3"
-
-    args = parse_arguments()
-    audio_path = args.audio_path
-    validation = audio_processor.validate_audio(audio_path)
-
-    # validate audio path
-    if not validation["success"]:
-        logger.error(validation["error"])
-        sys.exit(1)
-
-    logger.info("Audio path validation complete: %s", audio_path)
-    print(validation["data"])
-
-    results = main(audio_path)
+def screen_output(results):
     if results["success"]:
         results = results["data"]
         print(f"\nDetected language: {results['language']}")
@@ -127,6 +127,20 @@ if __name__ == "__main__":
 
     else:
         print(results["error"])
-    
 
 
+if __name__ == "__main__":
+    # arguments
+    args = parse_arguments()
+    audio_path = args.audio_path
+    validation = audio_processor.validate_audio(audio_path)
+
+    # validate audio path
+    if not validation["success"]:
+        logger.error(validation["error"])
+        sys.exit(1)
+
+    logger.info("Audio path validation complete: %s", audio_path)
+
+    results = main(audio_path, args)
+    screen_output(results)

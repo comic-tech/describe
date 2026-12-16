@@ -14,7 +14,7 @@ def check_file(file_path):
     return path.exists() and path.is_file()
 
 def check_format(file_path):
-    supported_formats = {".mp3", ".wav", ".m4a", "mp4"}
+    supported_formats = {".mp3", ".wav", ".m4a", ".mp4"}
     path = Path(file_path)
     return path.suffix.lower() in supported_formats
 
@@ -96,6 +96,7 @@ def audio_info(file_path):
             sample_rate = safe_int(audio_stream.get("sample_rate"))
             duration = safe_float(audio_stream.get("duration"))
 
+            logger.info("Metadata retrieved successfully.")
             return { 
                 "success": True,
                 "data": {
@@ -108,6 +109,7 @@ def audio_info(file_path):
             }
 
         else:
+            logger.errorc("FFProbe error: %s", result.stderr)
             return { 
                 "success": False,
                 "data": None,
@@ -125,6 +127,7 @@ def audio_info(file_path):
 # validate audio file
 def validate_audio(file_path):
     if not check_file(file_path):
+         logger.error("File not found: %s", file_path)
          return {
              "success": False,
              "data": None,
@@ -132,6 +135,7 @@ def validate_audio(file_path):
          }
 
     if not check_format(file_path):
+        logger.error("Unsupported file formart '%s'",)
         return {
             "success": False,
             "data": None,
@@ -146,7 +150,8 @@ def validate_audio(file_path):
 
 #get audio info using pyav
 def inspect_audio(file_path): 
-    try:   
+    try:
+        logger.info("Inspecting audio for codec, channels and sample rate.")
         with av.open(file_path) as container:
             for stream in container.streams:
                 if stream.type == "audio":
@@ -166,6 +171,7 @@ def inspect_audio(file_path):
             }
 
     except av.error.FFmpegError as e:
+        logger.exception("AV ffmpeg error: %s", e)
         return {
             "success": False,
             "data": None,
@@ -234,4 +240,3 @@ def decode_audio(file_path):
             "data": None,
             "error": str(e)
         }
-
