@@ -1,12 +1,13 @@
 {
     "model": {
-        "size": "small",
+        "size": "tiny",
         "device": "cpu",
         "compute_type": "int8"
     },
 
     "output": {
-        "formaat": "txt"
+        "format": "txt",
+        "language": "en"
     }
 
 }

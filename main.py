@@ -3,8 +3,11 @@ from core import transcriber
 from core import audio_processor
 from utils import config_loader
 from utils import hardware
+from utils import file_handler
 import sys
 import argparse
+from pathlib import Path
+import os
 
 logger = setup_logger()
 logger.info("wisper has started")
@@ -30,9 +33,17 @@ def parse_arguments():
                         choices=["txt", "srt", "vtt", "json"],
                         help="Select output format. Text '.txt' is the default format."
                     )
+    parser.add_argument("--output",
+                        help="Specify the path you want to save the transcript"
+                    )
+    parser.add_argument("--print",
+                        choices=["true", "false"],
+                        default='false',
+                        help="Choose whether to print transcript on screen. Default is false."
+                    )
+    
     arguments = parser.parse_args()
     return arguments
-
 
 # application entry point
 def main(audio_path, args):
@@ -46,13 +57,17 @@ def main(audio_path, args):
     device = args.device or config["model"]["device"]
     compute_type = args.compute_type or config["model"]["compute_type"]
     model_size = args.model or config["model"]["size"]
+
     output_format = args.format or config["output"]["format"]
-    print(output_format)
+    output_dir = args.output or "exports"
+    Path(output_dir).mkdir(parents=True, exist_ok=True)
+    file_name = ".".join([Path(audio_path).stem, output_format])
+    export_path = Path(output_dir) / file_name
+
 
     # check for cuda gpu
     if device == "cuda":
         cuda_result = hardware.check_cuda()
-
 
         if not cuda_result["success"]:
             logger.warning("CUDA unavailable: %s", cuda_result["error"])
@@ -111,22 +126,44 @@ def main(audio_path, args):
         
 
     results = transcriber_instance.transcribe(audio_path)
-    return results
+
+    # export to file
+    if results['success']:
+        if output_format == "json":
+            file_handler.export(
+                format=output_format,
+                transcription_data=results['data'],
+                output_path=export_path
+                )
+
+        else:
+            file_handler.export(
+                format=output_format,
+                transcription_data=results['data']['segments'],
+                output_path=export_path
+                )
+            
+            logger.info("Transcript exported to %s", export_path)
+            if args.print == 'true':
+                screen_output(results=results)
+    else:
+        logger.error("An error occured: %s", results['error'])
+
+    return 
 
 
 def screen_output(results):
-    if results["success"]:
-        results = results["data"]
-        print(f"\nDetected language: {results['language']}")
-        print(f"\nlanguage probability: {results['language_probability']}")
-        print(f"Duration: {results['duration']} seconds")  
-        print("\nTRANSCRIPTION:\n")
+    logger.info("Printing transcript to screen.")
+    results = results["data"]
+    print(f"\nDetected language: {results['language']}")
+    print(f"\nlanguage probability: {results['language_probability']}")
+    print(f"Duration: {results['duration']} seconds")  
+    print("\nTRANSCRIPTION:\n")
 
-        for segment in results['segments']:
-            print(f"[{segment['start']:.2f} -> {segment['end']:.2f}]: {segment['text']}")
+    for segment in results['segments']:
+        print(f"[{segment['start']:.2f} -> {segment['end']:.2f}]: {segment['text']}")
 
-    else:
-        print(results["error"])
+    logger.info("Transcript printed on screen.")
 
 
 if __name__ == "__main__":
@@ -142,5 +179,5 @@ if __name__ == "__main__":
 
     logger.info("Audio path validation complete: %s", audio_path)
 
-    results = main(audio_path, args)
-    screen_output(results)
+    main(audio_path, args)
+
