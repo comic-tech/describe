@@ -60,7 +60,20 @@ def main(audio_path, args):
 
     output_format = args.format or config["output"]["format"]
     output_dir = args.output or "exports"
-    Path(output_dir).mkdir(parents=True, exist_ok=True)
+    try:
+        Path(output_dir).mkdir(parents=True, exist_ok=True)
+    except FileExistsError:
+        logger.error("File path exists: %s", output_dir)
+        sys.exit(1)
+
+    except PermissionError:
+        logger.error("Insufficient permission to create the directory: %s", output_dir)
+        sys.exit(1)
+
+    except OSError as e:
+        logger.error("File operation failed: %s", e)
+        sys.exit(1)
+
     file_name = ".".join([Path(audio_path).stem, output_format])
     export_path = Path(output_dir) / file_name
 
@@ -129,27 +142,24 @@ def main(audio_path, args):
 
     # export to file
     if results['success']:
-        if output_format == "json":
-            file_handler.export(
-                format=output_format,
-                transcription_data=results['data'],
-                output_path=export_path
-                )
 
-        else:
-            file_handler.export(
-                format=output_format,
-                transcription_data=results['data']['segments'],
-                output_path=export_path
-                )
-            
-            logger.info("Transcript exported to %s", export_path)
-            if args.print == 'true':
-                screen_output(results=results)
+        export_result = file_handler.export(
+            format=output_format,
+            transcription_data=results['data'],
+            output_path=export_path
+            )
+
+        if not export_result['success']:
+            logger.error("Transcript export failed: %s", export_result['error'])
+            sys.exit(1)
+        
+        logger.info("Transcript exported to %s", export_path)
+        if args.print == 'true':
+            screen_output(results=results)
     else:
         logger.error("An error occured: %s", results['error'])
 
-    return 
+    return None
 
 
 def screen_output(results):
