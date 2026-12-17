@@ -1,6 +1,7 @@
 # handle exports
 import logging
 import json
+from pathlib import Path
 
 logger = logging.getLogger("wisper.utils.file_handler")
 
@@ -116,10 +117,22 @@ def format_timestamps(time):
     timestamp = f"{hours:02}:{minutes:02}:{seconds:02},{milliseconds:03}"
     return timestamp
 
-def export(format, transcription_data, output_path):
+def export(format, transcription_data, output_path, overwrite):
     logger.info("Export format: %s", format)
     logger.info("Exporting transcript to '%s'", output_path)
 
+    if Path(output_path).exists():
+        logger.error("Path already exists: %s", output_path)
+        if overwrite:
+            logger.info("Overwriting the existing contents in file: %s", output_path)
+
+        else:
+            return {"success": False,
+                    "data": None,
+                    "error": f"Output file already exists: {output_path}"
+                    }
+
+        
     if format == "txt":
         result = export_txt(transcription_data['segments'], output_path)
 

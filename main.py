@@ -41,6 +41,10 @@ def parse_arguments():
                         default='false',
                         help="Choose whether to print transcript on screen. Default is false."
                     )
+    parser.add_argument("--overwrite",
+                        action="store_true",
+                        help="Allow overwriting existing transcript files."
+                    )
     
     arguments = parser.parse_args()
     return arguments
@@ -57,7 +61,8 @@ def main(audio_path, args):
     device = args.device or config["model"]["device"]
     compute_type = args.compute_type or config["model"]["compute_type"]
     model_size = args.model or config["model"]["size"]
-
+    
+    overwrite_file = args.overwrite
     output_format = args.format or config["output"]["format"]
     output_dir = args.output or "exports"
     try:
@@ -146,7 +151,8 @@ def main(audio_path, args):
         export_result = file_handler.export(
             format=output_format,
             transcription_data=results['data'],
-            output_path=export_path
+            output_path=export_path,
+            overwrite=overwrite_file
             )
 
         if not export_result['success']:
