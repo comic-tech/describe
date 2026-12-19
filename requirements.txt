@@ -3,3 +3,4 @@ av
 numpy
 ctranslate2
 tqdm
+pytest
